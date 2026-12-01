@@ -190,7 +190,7 @@ function handlePushButtonClick() {
             overscroll-behavior-y: none;
         }
         body { 
-            background-color: #0d0a08;
+            background-color: transparent;
             color: var(--text-color); 
             font-family: var(--primary-font); 
             text-transform: uppercase;
@@ -215,20 +215,23 @@ function handlePushButtonClick() {
             user-select: text;
         }
 
+        #site-background-video {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            z-index: -2;
+            pointer-events: none;
+        }
+
         body::before {
             content: "";
             position: fixed;
-            top: 0; left: 0;
-            width: 100vw;
-            height: 100vh;
-            height: 100lvh;
+            inset: 0;
             z-index: -1;
-            background-image: 
-                linear-gradient(to bottom, rgba(10,10,12,0.55), rgba(10,10,12,0.8)), 
-                url('./ikony/pozadie.webp?v=1');
-            background-position: top center;
-            background-repeat: no-repeat;
-            background-size: cover;
+            background: linear-gradient(to bottom, rgba(10,10,12,0.55), rgba(10,10,12,0.8));
             pointer-events: none;
         }
 
@@ -2639,12 +2642,7 @@ img.poster-clean:not(.media-loaded):not(.media-failed),
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background-image:
-        linear-gradient(to bottom, rgba(0,0,0,0.55), rgba(0,0,0,0.85)),
-        url('./ikony/pozadie.webp?v=1');
-    background-position: top center;
-    background-repeat: no-repeat;
-    background-size: cover;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.55), rgba(0,0,0,0.85));
     transition: opacity 0.5s ease;
 }
 #app-splash.splash-hide { opacity: 0; pointer-events: none; }
@@ -4373,6 +4371,9 @@ body.modal-scroll-locked {
 
 </head>
 <body>
+    <video id="site-background-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+        <source src="./ikony/pozadie.mp4" type="video/mp4">
+    </video>
 
     <div id="offline-banner"><i class="fas fa-wifi"></i> <span id="offline-banner-text">OFFLINE — ZOBRAZUJEM POSLEDNÉ ULOŽENÉ DÁTA</span></div>
 
