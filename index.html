@@ -6367,13 +6367,10 @@ const clean = cols.map(c =>
                 && eventDateObj.getMonth() === today.getMonth()
                 && eventDateObj.getDate() === today.getDate();
 
-            const englishUpcoming = eventDateObj >= today && getCurrentLanguage() === 'en';
-            const cardPoster = englishUpcoming ? upcomingPosterUrl(eventDateObj, 'en') : safeUrl(event.poster);
-            const fallback = englishUpcoming ? 'onerror="this.onerror=null;this.src=getDefaultUpcomingImg()"' : '';
             const cardHtml = `
                 <div role="button" tabindex="0" class="carousel-card" data-year="${eventYear}" onclick="openDetail(this)" data-details="${eventDataEncoded}">
                     ${isToday ? '<div class="today-badge">DNES!</div>' : ''}
-                    ${cardPoster ? `<img src="${cardPoster}" ${fallback} class="poster-clean" loading="lazy" decoding="async" alt="Plagát">` : '<div class="poster-clean" style="height:300px; background:#333; display:flex; align-items:center; justify-content:center;">BEZ FOTKY</div>'}
+                    ${safeUrl(event.poster) ? `<img src="${safeUrl(event.poster)}" class="poster-clean" loading="lazy" decoding="async" alt="Plagát">` : '<div class="poster-clean" style="height:300px; background:#333; display:flex; align-items:center; justify-content:center;">BEZ FOTKY</div>'}
                     <div class="card-mini-info">
                         <div class="mini-title">${escapeHtml(mainTitle)}</div>
                         <div class="mini-date">${event.dateRaw}</div>
