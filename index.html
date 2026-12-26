@@ -2634,6 +2634,13 @@ img.poster-clean:not(.media-loaded):not(.media-failed),
 .msg-status-ok { color: #7CFC00; }
 .msg-status-err { color: #ff5c5c; }
 
+body.starting #app-main,
+body.starting #bottom-nav {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
 #app-splash {
     position: fixed;
     inset: 0;
@@ -2642,7 +2649,7 @@ img.poster-clean:not(.media-loaded):not(.media-failed),
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(to bottom, rgba(0,0,0,0.55), rgba(0,0,0,0.85));
+    background: rgba(0,0,0,0.15);
     transition: opacity 0.5s ease;
 }
 #app-splash.splash-hide { opacity: 0; pointer-events: none; }
@@ -4370,8 +4377,8 @@ body.modal-scroll-locked {
 </style>
 
 </head>
-<body>
-    <video id="site-background-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+<body class="starting">
+    <video id="site-background-video" autoplay muted loop playsinline preload="auto" poster="./ikony/pozadie.webp" aria-hidden="true">
         <source src="./ikony/pozadie.mp4" type="video/mp4">
     </video>
 
@@ -6360,10 +6367,13 @@ const clean = cols.map(c =>
                 && eventDateObj.getMonth() === today.getMonth()
                 && eventDateObj.getDate() === today.getDate();
 
+            const englishUpcoming = eventDateObj >= today && getCurrentLanguage() === 'en';
+            const cardPoster = englishUpcoming ? upcomingPosterUrl(eventDateObj, 'en') : safeUrl(event.poster);
+            const fallback = englishUpcoming ? 'onerror="this.onerror=null;this.src=getDefaultUpcomingImg()"' : '';
             const cardHtml = `
                 <div role="button" tabindex="0" class="carousel-card" data-year="${eventYear}" onclick="openDetail(this)" data-details="${eventDataEncoded}">
                     ${isToday ? '<div class="today-badge">DNES!</div>' : ''}
-                    ${safeUrl(event.poster) ? `<img src="${safeUrl(event.poster)}" class="poster-clean" loading="lazy" decoding="async" alt="Plagát">` : '<div class="poster-clean" style="height:300px; background:#333; display:flex; align-items:center; justify-content:center;">BEZ FOTKY</div>'}
+                    ${cardPoster ? `<img src="${cardPoster}" ${fallback} class="poster-clean" loading="lazy" decoding="async" alt="Plagát">` : '<div class="poster-clean" style="height:300px; background:#333; display:flex; align-items:center; justify-content:center;">BEZ FOTKY</div>'}
                     <div class="card-mini-info">
                         <div class="mini-title">${escapeHtml(mainTitle)}</div>
                         <div class="mini-date">${event.dateRaw}</div>
@@ -7656,6 +7666,13 @@ ${safeSocialUrl(band.facebook) ? `<a href="${safeSocialUrl(band.facebook)}" targ
     }
 }
 
+function upcomingPosterUrl(date, lang) {
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const suffix = lang === 'en' || lang === 'pl' ? '_' + lang : '';
+    return `./najblizsie/${date.getFullYear()}-${day}-${month}N${suffix}.webp?v=2`;
+}
+
 function startCountdown(queue, index) {
     const bar = document.getElementById('countdown-bar');
     const imgEl = document.getElementById('dynamic-upcoming-img');
@@ -7667,7 +7684,10 @@ function startCountdown(queue, index) {
             <div class="count-band">PRACUJEME NA ĎALŠÍCH KÔŇCERTOCH</div>
             <div class="no-event-sub">SLEDUJTE NÁS, ČOSKORO PRIDÁME NOVÝ TERMÍN</div>
         `;
-        if (imgEl) imgEl.src = getDefaultUpcomingImg();
+        if (imgEl) {
+            imgEl.onerror = null;
+            imgEl.src = getDefaultUpcomingImg();
+        }
         return;
     }
 
@@ -7677,24 +7697,12 @@ function startCountdown(queue, index) {
     // Obrázok pre odpočet berieme výhradne z priečinka /najblizsie/.
     // Názov je podľa dátumu koncertu, napr. 19.9.2026 -> 2026-19-09N.webp
     if (imgEl) {
-        const d = current.date;
-        const y = d.getFullYear();
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
         const lang = getCurrentLanguage();
-        const datePrefix = `${y}-${day}-${month}N`;
-        const localizedPoster = (y === 2026 && day === '21' && month === '11' && lang !== 'sk')
-            ? `./najblizsie/${datePrefix}_${lang}.webp?v=2`
-            : `./najblizsie/${datePrefix}.webp?v=2`;
         imgEl.onerror = function() {
             this.onerror = null;
-            this.src = `./najblizsie/${datePrefix}.webp?v=2`;
-            this.onerror = function() {
-                this.onerror = null;
-                this.src = safeUrl(current.icon) || getDefaultUpcomingImg();
-            };
+            this.src = lang === 'sk' ? safeUrl(current.icon) || getDefaultUpcomingImg() : getDefaultUpcomingImg();
         };
-        imgEl.src = localizedPoster;
+        imgEl.src = upcomingPosterUrl(targetDate, lang);
     }
 
     const bandList = (current.bands && current.bands.length > 0) ? [...current.bands] : [{ name: bandName }];
@@ -8106,10 +8114,30 @@ function hideSplash() {
     const wait = Math.max(0, minTime - (Date.now() - splashStartTime));
     setTimeout(() => {
         el.classList.add('splash-hide');
-        setTimeout(() => { el.style.display = 'none'; }, 550);
+        setTimeout(() => {
+            el.style.display = 'none';
+            document.body.classList.remove('starting');
+        }, 550);
     }, wait);
 }
-loadApp().finally(hideSplash);
+function waitForBackground() {
+    const video = document.getElementById('site-background-video');
+    if (!video || video.readyState >= 2 || video.error) return Promise.resolve();
+    return new Promise(resolve => {
+        // Pri pomalom pripojení alebo blokovanom prehrávaní zostane viditeľný poster.
+        const timeout = setTimeout(finish, 4500);
+        function finish() {
+            clearTimeout(timeout);
+            video.removeEventListener('playing', finish);
+            video.removeEventListener('error', finish);
+            resolve();
+        }
+        video.addEventListener('playing', finish);
+        video.addEventListener('error', finish);
+        video.play().catch(finish);
+    });
+}
+Promise.allSettled([loadApp(), waitForBackground()]).then(hideSplash);
 
 if (spotifyPlaylistUrl) {
     const sg = document.querySelector('#screen-social .social-grid');
