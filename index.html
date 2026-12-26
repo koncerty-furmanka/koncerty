@@ -5003,7 +5003,11 @@ function normalizePosterUrl(str) {
         const u = new URL(s);
 
         if (u.pathname.includes('/plagaty/')) {
-            let filePath = u.pathname;
+            // Tieto dva plagáty majú v CSV pomlčky, ale v repozitári podčiarkovníky.
+            let filePath = u.pathname.replace(
+                /\/(2026-26-12|2027-30-01)(?:\.(?:webp|html?))?$/i,
+                (_, date) => '/' + date.replace(/-/g, '_') + '.webp'
+            );
 
             // Opraví napr. .../plagaty/2027-30-01 na .../plagaty/2027-30-01.webp
             const fileName = filePath.substring(filePath.lastIndexOf('/') + 1);
